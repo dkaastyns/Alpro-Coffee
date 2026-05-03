@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BrewTech Smart Cafe</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            coffee: {
+              cream: '#fdfbf6',  // Sidebar & Topbar
+              canvas: '#f4f1ea', // Main bg
+              soft: '#e6e2d6',   // Borders & light boxes
+              dark: '#2d2422',   // Tags, hard shadows, active nav
+              teal: '#169985',   // Buttons, Brand
+              'teal-hover': '#117a6a',
+              text: '#1a1a1a'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          },
+          boxShadow: {
+            'hard': '6px 6px 0px 0px #2d2422',
+            'hard-sm': '3px 3px 0px 0px #2d2422',
+          },
+          animation: {
+            'pop': 'pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)',
+            'slide-up': 'slideUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)',
+            'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+          },
+          keyframes: {
+            pop: {
+              '0%': { transform: 'scale(0.95)', opacity: '0' },
+              '100%': { transform: 'scale(1)', opacity: '1' },
+            },
+            slideUp: {
+              '0%': { transform: 'translateY(15px)', opacity: '0' },
+              '100%': { transform: 'translateY(0)', opacity: '1' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+    
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #d1cbc1; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #b0a99c; }
+
+    /* Hide views by default */
+    .view-hidden { display: none !important; }
+    .view-active { animation: slideUp 0.3s ease-out forwards; }
+  </style>
+</head>
+<body class="flex h-screen overflow-hidden antialiased bg-coffee-canvas text-coffee-text">
+
+  <!-- Backend Banner -->
+  <div id="backend-banner" class="fixed top-0 inset-x-0 z-50 bg-red-600 text-white px-4 py-3 shadow-lg flex items-center justify-between transform transition-transform duration-300">
+    <div class="flex items-center gap-3">
+      <span class="text-xl">⚠️</span>
+      <p class="text-sm font-medium">
+        Backend belum berjalan. Jalankan: <code class="bg-black bg-opacity-20 px-2 py-0.5 rounded text-xs font-mono ml-1">make && ./cafe_server</code>
+      </p>
+    </div>
+    <button onclick="dismissBanner()" class="text-white hover:bg-white hover:bg-opacity-20 rounded p-1 transition-colors">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+    </button>
+  </div>
+
+  <!-- Sidebar -->
+  <aside class="w-64 bg-coffee-cream flex flex-col border-r border-coffee-soft relative z-40">
+    <div class="p-8 border-b border-coffee-soft">
+      <h1 class="text-2xl font-black tracking-wide text-coffee-teal uppercase">Envyy Coffee</h1>
+      <p class="text-xs text-gray-500 mt-1">Active Session</p>
+    </div>
+
+    <nav class="flex-1 py-6 px-4 space-y-2 overflow-y-auto">
+      <button class="nav-item w-full flex items-center gap-4 px-4 py-3.5 rounded-xl text-sm font-bold transition-all duration-200 text-coffee-text hover:bg-coffee-soft" data-view="kiosk" onclick="switchView('kiosk')">
+        <span class="text-xl opacity-80">☕</span> KIOSK
+      </button>
+      <button class="nav-item w-full flex items-center gap-4 px-4 py-3.5 rounded-xl text-sm font-bold transition-all duration-200 text-coffee-text hover:bg-coffee-soft" data-view="antrian" onclick="switchView('antrian')">
+        <span class="text-xl opacity-80">📋</span> ANTRIAN
+      </button>
+      <button class="nav-item w-full flex items-center gap-4 px-4 py-3.5 rounded-xl text-sm font-bold transition-all duration-200 text-coffee-text hover:bg-coffee-soft" data-view="barista" onclick="switchView('barista')">
+        <span class="text-xl opacity-80">👨‍🍳</span> BARISTA
+      </button>
+      <button class="nav-item w-full flex items-center gap-4 px-4 py-3.5 rounded-xl text-sm font-bold transition-all duration-200 text-coffee-text hover:bg-coffee-soft" data-view="manager" onclick="switchView('manager')">
+        <span class="text-xl opacity-80">📊</span> MANAGER
+      </button>
+    </nav>
+
+    <div class="p-6 border-t border-coffee-soft">
+      <button onclick="undoOrder()" class="w-full flex items-center justify-center gap-2 py-3 px-4 bg-transparent border-2 border-coffee-soft hover:bg-coffee-soft text-coffee-text rounded-lg text-sm font-bold transition-all duration-200 active:scale-95">
+        Undo Last
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="flex-1 flex flex-col h-screen relative">
+    
+    <!-- Topbar -->
+    <header class="h-20 bg-coffee-cream border-b border-coffee-soft px-8 flex items-center justify-between z-30 sticky top-0">
+      <h2 class="text-2xl font-black text-coffee-text tracking-widest uppercase" id="topbar-title">BREWTECH SMART CAFE</h2>
+      
+      <div class="flex items-center gap-5">
+        <!-- Status Indicator -->
+        <div id="backend-status" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border transition-colors duration-300 border-red-200 bg-red-50 text-red-600">
+          <span class="relative flex h-2 w-2">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 bg-current"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-current"></span>
+          </span>
+          <span class="status-label">Offline</span>
+        </div>
+
+        <button class="text-gray-500 hover:text-coffee-text transition-colors">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+        </button>
+        <button class="text-gray-500 hover:text-coffee-text transition-colors">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+        </button>
+        <button onclick="showHelp()" class="px-5 py-2 bg-coffee-teal hover:bg-coffee-teal-hover text-white text-sm font-bold rounded shadow transition-all duration-200 active:scale-95">
+          Bantuan
+        </button>
+      </div>
+    </header>
+
+    <!-- Scrollable Content Area -->
+    <div class="flex-1 overflow-auto p-8 relative">
+      
+      <!-- VIEW: KIOSK -->
+      <section id="view-kiosk" class="view-section max-w-6xl mx-auto view-active">
+        <div class="flex flex-col lg:flex-row gap-8">
+          
+          <!-- Menu Grid -->
+          <div class="flex-1">
+            <h3 class="text-xl font-bold text-coffee-text mb-6">Pilih Menu</h3>
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-5">
+              
+              <!-- Menu Items -->
+              <div class="bg-white rounded-xl p-5 border border-coffee-soft cursor-pointer hover:border-coffee-teal hover:shadow-hard-sm transition-all duration-200 active:scale-95 group" onclick="addToCart('Iced Latte', 28000)">
+                <div class="text-4xl mb-3 group-hover:-translate-y-1 transition-transform duration-200">☕</div>
+                <h4 class="font-bold text-coffee-text">Iced Latte</h4>
+                <p class="text-coffee-teal font-bold text-sm mt-1">Rp 28.000</p>
+              </div>
+
+              <div class="bg-white rounded-xl p-5 border border-coffee-soft cursor-pointer hover:border-coffee-teal hover:shadow-hard-sm transition-all duration-200 active:scale-95 group" onclick="addToCart('Americano', 22000)">
+                <div class="text-4xl mb-3 group-hover:-translate-y-1 transition-transform duration-200">☕</div>
+                <h4 class="font-bold text-coffee-text">Americano</h4>
+                <p class="text-coffee-teal font-bold text-sm mt-1">Rp 22.000</p>
+              </div>
+
+              <div class="bg-white rounded-xl p-5 border border-coffee-soft cursor-pointer hover:border-coffee-teal hover:shadow-hard-sm transition-all duration-200 active:scale-95 group" onclick="addToCart('Cappuccino', 25000)">
+                <div class="text-4xl mb-3 group-hover:-translate-y-1 transition-transform duration-200">☕</div>
+                <h4 class="font-bold text-coffee-text">Cappuccino</h4>
+                <p class="text-coffee-teal font-bold text-sm mt-1">Rp 25.000</p>
+              </div>
+
+              <div class="bg-white rounded-xl p-5 border border-coffee-soft cursor-pointer hover:border-coffee-teal hover:shadow-hard-sm transition-all duration-200 active:scale-95 group" onclick="addToCart('Matcha Latte', 30000)">
+                <div class="text-4xl mb-3 group-hover:-translate-y-1 transition-transform duration-200">☕</div>
+                <h4 class="font-bold text-coffee-text">Matcha Latte</h4>
+                <p class="text-coffee-teal font-bold text-sm mt-1">Rp 30.000</p>
+              </div>
+
+              <div class="bg-white rounded-xl p-5 border border-coffee-soft cursor-pointer hover:border-coffee-teal hover:shadow-hard-sm transition-all duration-200 active:scale-95 group" onclick="addToCart('Caramel Macchiato', 32000)">
+                <div class="text-4xl mb-3 group-hover:-translate-y-1 transition-transform duration-200">☕</div>
+                <h4 class="font-bold text-coffee-text">Caramel Macchiato</h4>
+                <p class="text-coffee-teal font-bold text-sm mt-1">Rp 32.000</p>
+              </div>
+
+              <div class="bg-white rounded-xl p-5 border border-coffee-soft cursor-pointer hover:border-coffee-teal hover:shadow-hard-sm transition-all duration-200 active:scale-95 group" onclick="addToCart('Espresso', 18000)">
+                <div class="text-4xl mb-3 group-hover:-translate-y-1 transition-transform duration-200">☕</div>
+                <h4 class="font-bold text-coffee-text">Espresso</h4>
+                <p class="text-coffee-teal font-bold text-sm mt-1">Rp 18.000</p>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Cart Panel -->
+          <div class="w-full lg:w-96">
+            <div class="bg-white rounded-xl border border-coffee-soft overflow-hidden sticky top-8 shadow-sm">
+              <div class="p-5 border-b border-coffee-soft">
+                <h3 class="text-lg font-bold text-coffee-text">Keranjang</h3>
+              </div>
+              
+              <div class="p-5">
+                <div id="cart-items" class="min-h-[150px] max-h-[300px] overflow-y-auto pr-2 space-y-3">
+                  <p class="text-gray-400 text-sm py-8">Belum ada pesanan.</p>
+                </div>
+
+                <div class="mt-6 pt-5 border-t border-coffee-soft">
+                  <div class="flex gap-3 mb-6">
+                    <label class="flex-1 cursor-pointer">
+                      <input type="radio" name="orderType" value="Dine In" checked class="peer sr-only" />
+                      <div class="text-center py-2 px-3 border border-coffee-soft peer-checked:bg-coffee-soft font-bold text-sm transition-all text-coffee-text">Dine In</div>
+                    </label>
+                    <label class="flex-1 cursor-pointer">
+                      <input type="radio" name="orderType" value="To Go" class="peer sr-only" />
+                      <div class="text-center py-2 px-3 border border-coffee-soft peer-checked:bg-coffee-soft font-bold text-sm transition-all text-coffee-text">To Go</div>
+                    </label>
+                  </div>
+
+                  <div class="flex justify-between items-end mb-6">
+                    <span class="text-gray-500 font-bold">Total</span>
+                    <span id="cart-total" class="text-2xl font-black text-coffee-text">Rp 0</span>
+                  </div>
+
+                  <button onclick="placeOrder()" class="w-full py-4 bg-coffee-teal hover:bg-coffee-teal-hover text-white font-bold text-lg transition-all duration-200 active:scale-95 shadow-hard-sm">
+                    Proses Pembayaran
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- VIEW: ANTRIAN -->
+      <section id="view-antrian" class="view-section h-full view-hidden">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 h-full">
+          
+          <!-- Sedang Disiapkan -->
+          <div class="bg-coffee-cream rounded-xl border border-coffee-soft flex flex-col overflow-hidden">
+            <div class="p-6 border-b border-coffee-soft flex items-center gap-3">
+              <span class="text-2xl animate-pulse-slow">👨‍🍳</span>
+              <h3 class="text-lg font-black text-coffee-text tracking-widest uppercase">Sedang Disiapkan</h3>
+            </div>
+            <div class="p-6 flex-1 overflow-y-auto bg-coffee-canvas">
+              <div id="preparing-grid" class="grid grid-cols-3 lg:grid-cols-4 gap-4">
+                <div class="col-span-full text-center text-gray-500 py-10 text-sm font-medium">Tidak ada pesanan</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Siap Diambil -->
+          <div class="bg-white rounded-xl border border-coffee-soft shadow-hard flex flex-col overflow-hidden">
+            <div class="p-6 border-b border-coffee-soft flex items-center gap-3">
+              <span class="text-2xl">🎉</span>
+              <h3 class="text-lg font-black text-coffee-teal tracking-widest uppercase">Silakan Ambil</h3>
+            </div>
+            <div class="p-6 flex-1 overflow-y-auto">
+              <div id="ready-grid" class="grid grid-cols-2 gap-5">
+                <div class="col-span-full text-center text-gray-400 py-10 text-sm font-medium">Belum ada yang siap</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- VIEW: BARISTA -->
+      <section id="view-barista" class="view-section view-hidden">
+        <div id="barista-columns" class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- VIEW: MANAGER -->
+      <section id="view-manager" class="view-section max-w-5xl mx-auto view-hidden">
+        <h2 class="text-2xl font-black text-coffee-text mb-6 uppercase tracking-wide">Overview Statistik</h2>
+        
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+          <div class="bg-white p-6 border border-coffee-soft shadow-hard-sm">
+            <p class="text-gray-500 text-xs font-bold uppercase tracking-wider mb-2">Total Order</p>
+            <p id="stat-total" class="text-4xl font-black text-coffee-text">0</p>
+          </div>
+          <div class="bg-white p-6 border border-coffee-soft shadow-hard-sm">
+            <p class="text-gray-500 text-xs font-bold uppercase tracking-wider mb-2">Diproses</p>
+            <p id="stat-processing" class="text-4xl font-black text-amber-600">0</p>
+          </div>
+          <div class="bg-white p-6 border border-coffee-soft shadow-hard-sm">
+            <p class="text-gray-500 text-xs font-bold uppercase tracking-wider mb-2">Selesai</p>
+            <p id="stat-done" class="text-4xl font-black text-coffee-teal">0</p>
+          </div>
+          <div class="bg-white p-6 border border-coffee-soft shadow-hard-sm">
+            <p class="text-gray-500 text-xs font-bold uppercase tracking-wider mb-2">Pendapatan</p>
+            <p id="stat-revenue" class="text-2xl font-black text-coffee-text">Rp 0</p>
+          </div>
+        </div>
+
+        <div class="bg-white border border-coffee-soft shadow-hard-sm overflow-hidden">
+          <div class="p-5 bg-coffee-cream border-b border-coffee-soft">
+            <h3 class="font-bold text-coffee-text">Log Aktivitas Sistem</h3>
+          </div>
+          <div id="activity-log" class="p-6 max-h-96 overflow-y-auto space-y-4">
+            <div class="text-center text-gray-400 text-sm py-4">Belum ada aktivitas</div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-3"></div>
+
+  <!-- Help Modal -->
+  <div id="help-modal" class="fixed inset-0 z-[100] bg-coffee-dark/60 backdrop-blur-sm flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+    <div class="bg-coffee-cream border-2 border-coffee-dark shadow-hard max-w-md w-full p-8 transform scale-95 transition-transform duration-300 modal-content">
+      <div class="flex justify-between items-center mb-6">
+        <h3 class="text-2xl font-black text-coffee-text">Panduan</h3>
+        <button onclick="closeHelp()" class="text-gray-500 hover:text-coffee-text p-2 transition-colors">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <div class="space-y-4 text-coffee-text text-sm font-medium">
+        <div class="flex gap-3"><span class="text-lg">☕</span><p><strong>KIOSK</strong> - Pelanggan memilih menu dan membuat pesanan baru.</p></div>
+        <div class="flex gap-3"><span class="text-lg">📋</span><p><strong>ANTRIAN</strong> - Monitor pesanan yang disiapkan & siap diambil.</p></div>
+        <div class="flex gap-3"><span class="text-lg">👨‍🍳</span><p><strong>BARISTA</strong> - Tampilan kerja per barista.</p></div>
+        <div class="flex gap-3"><span class="text-lg">📈</span><p><strong>MANAGER</strong> - Laporan statistik keuangan dan aktivitas.</p></div>
+      </div>
+      <div class="mt-8 p-4 bg-gray-100 text-gray-800 font-mono text-xs border border-gray-300">
+        Backend C++ harus aktif di port 8080.
+        <br><br>
+        $ make<br>
+        $ ./cafe_server
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
