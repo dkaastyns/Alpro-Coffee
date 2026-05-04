@@ -1,8 +1,8 @@
-# BrewTech Smart Cafe - Implementasi Struktur Data & Algoritma
+# Envyy Coffee Smart Cafe - Implementasi Struktur Data & Algoritma
 
 Proyek ini adalah implementasi sistem manajemen Cafe (BrewTech Smart Cafe) yang kompleks dan fungsional. Proyek tidak hanya berjalan di CLI, tetapi dibangun menjadi sebuah **Single-threaded HTTP Server murni menggunakan Socket API C++** yang menyediakan RESTful API untuk frontend aplikasi cafe.
 
-## Kriteria Tugas yang Terpenuhi
+## Kriteria Tugas yang Telah Terpenuhi
 
 ### 1. Implementasi STACK & ANTRIAN (Real World Case, Tanpa Fungsi Instan)
 Proyek ini mengimplementasikan struktur data manual menggunakan *Linked List* murni (tidak menggunakan `std::stack` atau `std::queue` bawaan C++).
